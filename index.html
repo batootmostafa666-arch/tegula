@@ -1,0 +1,295 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Tegula - Cane Game</title>
+    <style>
+        /* --- CSS Section --- */
+        @import url('https://fonts.googleapis.com/css2?family=Cairo:wght@400;700;900&display=swap');
+
+        :root {
+            --primary: #8BC34A; 
+            --primary-dark: #558B2F;
+            --bg-dark: #1a1a1a;
+            --glass: rgba(255, 255, 255, 0.1);
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Cairo', sans-serif; user-select: none; }
+
+        body {
+            background: radial-gradient(circle at top, #2c3e2e, var(--bg-dark));
+            color: white;
+            overflow: hidden;
+            height: 100vh;
+            touch-action: none;
+        }
+
+        .screen { display: none; width: 100%; height: 100vh; flex-direction: column; align-items: center; justify-content: center; text-align: center; }
+        .screen.active { display: flex; animation: fadeIn 0.4s ease-out; }
+
+        @keyframes fadeIn { from { opacity: 0; transform: scale(0.95); } to { opacity: 1; transform: scale(1); } }
+
+        .brand-logo { font-size: 3.5rem; font-weight: 900; color: var(--primary); text-shadow: 0 0 20px rgba(139, 195, 74, 0.6); margin-bottom: 10px; }
+        .brand-logo-small { font-size: 1.8rem; font-weight: 900; color: var(--primary); margin-bottom: 20px; margin-top: 20px;}
+
+        button.btn-primary {
+            padding: 15px 40px; border: none; border-radius: 50px; font-size: 1.2rem; font-weight: bold; cursor: pointer;
+            background: linear-gradient(90deg, var(--primary), #aed581); color: #111; box-shadow: 0 5px 15px rgba(139, 195, 74, 0.4);
+            transition: 0.2s; margin-top: 20px;
+        }
+        button.btn-primary:active { transform: scale(0.95); }
+
+        .characters-container { display: flex; flex-wrap: wrap; gap: 15px; justify-content: center; max-width: 400px; }
+        .char-card {
+            width: 140px; height: 160px; background: var(--glass); backdrop-filter: blur(10px); border: 2px solid rgba(255,255,255,0.1);
+            border-radius: 20px; display: flex; flex-direction: column; align-items: center; justify-content: center; cursor: pointer;
+            transition: 0.3s; box-shadow: 0 10px 20px rgba(0,0,0,0.3);
+        }
+        .char-card:hover { border-color: var(--primary); transform: translateY(-10px); background: rgba(139, 195, 74, 0.1); }
+        .char-icon { font-size: 3rem; margin-bottom: 10px; }
+        .char-name { font-weight: bold; font-size: 1rem; }
+
+        .levels-grid { display: flex; flex-wrap: wrap; gap: 15px; justify-content: center; max-width: 350px; }
+        .level-btn {
+            width: 65px; height: 65px; border-radius: 15px; background: #333; color: #666; font-weight: 900; font-size: 1.5rem;
+            display: flex; align-items: center; justify-content: center; border: 2px solid #444; box-shadow: inset 0 -4px 0 rgba(0,0,0,0.5);
+        }
+        .level-btn.unlocked { background: var(--glass); color: white; border-color: var(--primary); cursor: pointer; box-shadow: inset 0 -4px 0 var(--primary-dark), 0 5px 15px rgba(139, 195, 74, 0.3); }
+        .level-btn.unlocked:active { transform: translateY(4px); box-shadow: inset 0 0 0 var(--primary-dark); }
+
+        #game-screen { position: relative; width: 100%; height: 100vh; background: #111; }
+        .game-ui { position: absolute; top: 20px; width: 90%; max-width: 500px; display: flex; justify-content: space-between; font-weight: bold; font-size: 1.2rem; z-index: 10; left: 50%; transform: translateX(-50%); background: rgba(0,0,0,0.5); padding: 10px 20px; border-radius: 30px; border: 1px solid var(--primary); }
+        #play-area { width: 100%; max-width: 500px; height: 100vh; position: relative; overflow: hidden; margin: 0 auto; background: linear-gradient(to bottom, #1a2a1a, #000); }
+
+        #player {
+            width: 80px; height: 80px; background: var(--glass); border: 2px solid var(--primary); border-radius: 50%;
+            position: absolute; bottom: 30px; left: 50%; transform: translateX(-50%);
+            display: flex; align-items: center; justify-content: center; font-size: 2.5rem;
+            box-shadow: 0 0 20px rgba(139, 195, 74, 0.5); transition: left 0.1s ease-out;
+        }
+        .cane-item {
+            width: 40px; height: 40px; position: absolute; font-size: 2rem;
+            display: flex; align-items: center; justify-content: center;
+            filter: drop-shadow(0 0 10px var(--primary));
+        }
+
+        .modal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.85); justify-content: center; align-items: center; z-index: 100; backdrop-filter: blur(5px); }
+        .modal.active { display: flex; }
+        .modal-content { background: #222; padding: 40px; border-radius: 30px; text-align: center; border: 2px solid var(--primary); width: 90%; max-width: 400px; box-shadow: 0 20px 50px rgba(0,0,0,0.5); }
+        .discount-box { background: var(--primary); color: #111; padding: 15px; border-radius: 15px; font-weight: 900; font-size: 1.5rem; margin: 20px 0; letter-spacing: 2px; border: 2px dashed #111; }
+    </style>
+</head>
+<body>
+
+    <div id="splash-screen" class="screen active">
+        <div class="brand-logo">TEGULA</div>
+        <h1>CANE GAME</h1>
+        <p>اجمع القصب واكسب خصمك</p>
+        <button onclick="showScreen('char-screen')" class="btn-primary">ابدأ التحدي</button>
+    </div>
+
+    <div id="char-screen" class="screen">
+        <div class="brand-logo-small">TEGULA</div>
+        <h2>اختار شخصيتك</h2>
+        <div class="characters-container">
+            <div class="char-card" onclick="selectCharacter('The Mixer', '🧪')">
+                <div class="char-icon">🧪</div>
+                <div class="char-name">The Mixer</div>
+            </div>
+            <div class="char-card" onclick="selectCharacter('The Explorer', '🧭')">
+                <div class="char-icon">🧭</div>
+                <div class="char-name">The Explorer</div>
+            </div>
+            <div class="char-card" onclick="selectCharacter('The Energy Kid', '⚡')">
+                <div class="char-icon">⚡</div>
+                <div class="char-name">The Energy Kid</div>
+            </div>
+            <div class="char-card" onclick="selectCharacter('The Lab Hacker', '💻')">
+                <div class="char-icon">💻</div>
+                <div class="char-name">The Lab Hacker</div>
+            </div>
+        </div>
+    </div>
+
+    <div id="levels-screen" class="screen">
+        <div class="brand-logo-small">TEGULA</div>
+        <h2>مراحل العصير</h2>
+        <div class="levels-grid" id="levels-container"></div>
+    </div>
+
+    <div id="game-screen" class="screen" style="padding: 0;">
+        <div class="game-ui">
+            <div id="score-display">الهدف: <span id="target-score">10</span> | جمعت: <span id="current-score">0</span></div>
+            <div id="lives-display">الفرص: ❤️❤️❤️</div>
+        </div>
+        <div id="play-area">
+            <div id="player">🧪</div>
+        </div>
+    </div>
+
+    <div id="result-modal" class="modal">
+        <div class="modal-content">
+            <h2 id="result-title"></h2>
+            <p id="result-message"></p>
+            <div id="discount-code" class="discount-box" style="display: none;">TEGULA10-PROMO</div>
+            <button id="result-action-btn" class="btn-primary"></button>
+        </div>
+    </div>
+
+    <script>
+        /* --- JS Section --- */
+        let unlockedLevels = 1;
+        let currentLevel = 1;
+        let selectedCharIcon = '🧪'; 
+        let gameInterval;
+        let itemSpawner;
+        let score = 0;
+        let lives = 3;
+        let targetScore = 10;
+        let isPlaying = false;
+        let gameSpeed = 5;
+
+        const playerEl = document.getElementById('player');
+        const playArea = document.getElementById('play-area');
+
+        playArea.addEventListener('touchmove', movePlayer);
+        playArea.addEventListener('mousemove', movePlayer);
+
+        function movePlayer(e) {
+            if (!isPlaying) return;
+            let clientX = e.touches ? e.touches[0].clientX : e.clientX;
+            let playAreaLeft = playArea.getBoundingClientRect().left;
+            let x = clientX - playAreaLeft;
+            if (x < 40) x = 40;
+            if (x > playArea.clientWidth - 40) x = playArea.clientWidth - 40;
+            playerEl.style.left = `${x}px`;
+        }
+
+        function showScreen(screenId) {
+            document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+            document.getElementById(screenId).classList.add('active');
+            if (screenId === 'levels-screen') renderLevels();
+        }
+
+        function selectCharacter(name, icon) {
+            selectedCharIcon = icon;
+            playerEl.innerHTML = icon;
+            showScreen('levels-screen');
+        }
+
+        function renderLevels() {
+            const container = document.getElementById('levels-container');
+            container.innerHTML = ''; 
+            for (let i = 1; i <= 10; i++) {
+                let btn = document.createElement('div');
+                btn.classList.add('level-btn');
+                btn.innerText = i;
+                if (i <= unlockedLevels) {
+                    btn.classList.add('unlocked');
+                    btn.onclick = () => initGame(i);
+                }
+                container.appendChild(btn);
+            }
+        }
+
+        function initGame(level) {
+            currentLevel = level;
+            score = 0;
+            lives = 3;
+            targetScore = 10 + (level * 2);
+            gameSpeed = 4 + level;
+            document.getElementById('target-score').innerText = targetScore;
+            updateUI();
+            document.querySelectorAll('.cane-item').forEach(item => item.remove());
+            showScreen('game-screen');
+            setTimeout(startGameLoop, 1000);
+        }
+
+        function startGameLoop() {
+            isPlaying = true;
+            itemSpawner = setInterval(spawnCane, 1000 - (currentLevel * 50));
+            gameInterval = requestAnimationFrame(updateGame);
+        }
+
+        function spawnCane() {
+            if (!isPlaying) return;
+            const cane = document.createElement('div');
+            cane.classList.add('cane-item');
+            cane.innerHTML = '🎋';
+            cane.style.left = `${Math.random() * (playArea.clientWidth - 50)}px`;
+            cane.style.top = `-50px`;
+            playArea.appendChild(cane);
+        }
+
+        function updateGame() {
+            if (!isPlaying) return;
+            const canes = document.querySelectorAll('.cane-item');
+            const playerRect = playerEl.getBoundingClientRect();
+            canes.forEach(cane => {
+                let top = parseFloat(cane.style.top);
+                cane.style.top = `${top + gameSpeed}px`;
+                const caneRect = cane.getBoundingClientRect();
+                if (
+                    caneRect.bottom >= playerRect.top &&
+                    caneRect.top <= playerRect.bottom &&
+                    caneRect.right >= playerRect.left &&
+                    caneRect.left <= playerRect.right
+                ) {
+                    cane.remove();
+                    score++;
+                    updateUI();
+                    if (score >= targetScore) winLevel();
+                } else if (top > playArea.clientHeight) {
+                    cane.remove();
+                    lives--;
+                    updateUI();
+                    if (lives <= 0) loseLevel();
+                }
+            });
+            if (isPlaying) requestAnimationFrame(updateGame);
+        }
+
+        function updateUI() {
+            document.getElementById('current-score').innerText = score;
+            document.getElementById('lives-display').innerText = 'الفرص: ' + '❤️'.repeat(lives);
+        }
+
+        function stopGame() {
+            isPlaying = false;
+            clearInterval(itemSpawner);
+            cancelAnimationFrame(gameInterval);
+        }
+
+        function winLevel() {
+            stopGame();
+            document.getElementById('result-title').innerText = "نجاح مبهر! 🎉";
+            document.getElementById('result-message').innerText = `جمعت القصب بمهارة في المستوى ${currentLevel}.`;
+            document.getElementById('discount-code').style.display = "block";
+            document.getElementById('result-action-btn').innerText = "المستوى التالي";
+            document.getElementById('result-action-btn').onclick = () => {
+                if (currentLevel === unlockedLevels && unlockedLevels < 10) unlockedLevels++;
+                closeModal();
+                showScreen('levels-screen');
+            };
+            openModal();
+        }
+
+        function loseLevel() {
+            stopGame();
+            document.getElementById('result-title').innerText = "حاول تاني! 😢";
+            document.getElementById('result-message').innerText = "القصب وقع منك، محتاج تركيز بطل.";
+            document.getElementById('discount-code').style.display = "none";
+            document.getElementById('result-action-btn').innerText = "إعادة اللعب";
+            document.getElementById('result-action-btn').onclick = () => {
+                closeModal();
+                initGame(currentLevel);
+            };
+            openModal();
+        }
+
+        function openModal() { document.getElementById('result-modal').classList.add('active'); }
+        function closeModal() { document.getElementById('result-modal').classList.remove('active'); }
+    </script>
+</body>
+</html>
